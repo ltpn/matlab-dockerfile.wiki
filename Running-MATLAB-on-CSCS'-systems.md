@@ -1,5 +1,3 @@
-# Running MATLAB on CSCS' systems
-
 This repo contains a modified version of MATLAB's standard container that includes typical dependencies used in MATLAB jobs at LTPN.
 
 The main purpose of having this container built via CI is to simplify running MATLAB workflows at CSCS, as they don't natively provide a MATLAB installation. Therefore, the easiest way to get started is via containers.
