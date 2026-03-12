@@ -2,6 +2,8 @@ This repo contains a modified version of MATLAB's standard container that includ
 
 The main purpose of having this container built via CI is to simplify running MATLAB workflows at CSCS, as they don't natively provide a MATLAB installation. Therefore, the easiest way to get started is via containers.
 
+**Note:** only the two most recent versions of MATLAB are supported here. Older versions' containers may still be available, but will receive no updates.
+
 ## 1. Podman configuration
 Alps supercomputers at CSCS use Podman, as well as NVIDIA Enroot+Pyxis for Slurm integration. While not strictly necessary for this use case, let's first configure Podman by [creating a storage configuration file](https://docs.cscs.ch/build-install/containers/):
 ``` bash
