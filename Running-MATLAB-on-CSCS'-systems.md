@@ -5,7 +5,7 @@ The main purpose of having this container built via CI is to simplify running MA
 **Note:** only the two most recent versions of MATLAB are supported here. Older versions' containers may still be available, but will receive no updates.
 
 ## 1. Podman configuration
-Alps supercomputers at CSCS use Podman, as well as NVIDIA Enroot+Pyxis for Slurm integration. While not strictly necessary for this use case, let's first configure Podman by [creating a storage configuration file](https://docs.cscs.ch/build-install/containers/):
+Alps supercomputers at CSCS use [Podman](https://podman.io), as well as NVIDIA [Enroot](https://github.com/NVIDIA/enroot)+[Pyxis](https://github.com/NVIDIA/pyxis) for Slurm integration. While not strictly necessary for this use case, let's first configure Podman by [creating a storage configuration file](https://docs.cscs.ch/build-install/containers/):
 ``` bash
 mkdir -p "$HOME/.config/containers" && cat > "$HOME/.config/containers/storage.conf" <<'EOF'
 [storage]
@@ -54,7 +54,7 @@ xxxxxx
 
 If you want to start using MATLAB right away, you can remove the `-batch "exit"` command, which would otherwise be immediately executed after logging in.
 
-You only need to **do this once** on whenever you have to renew your license. Your license information will be saved in `$HOME`, so it's persistent across different clusters and nodes.
+You only need to **do this once** or whenever you have to renew your license. Your license information will be saved in `$HOME`, so it's persistent across different clusters and nodes.
 
 If you have issues with the login process, try first to reset your MathWorks environment:
 ```bash
@@ -64,10 +64,15 @@ rm -rf ~/.MathWorks ~/.matlab ~/.MATLABConnector
 ## 4. Running your MATLAB jobs
 This step assumes you've completed steps 1 to 3 once. If you did so, you can just refer to this section alone when you want to run MATLAB jobs.
 
-Assuming an environment configured as in the previous steps, and a non-interactive MATLAB script called `~/my-job/runme.m` in the current folder that executes your MATLAB job, you can run it via
+Assuming an environment configured as in the previous steps, and a non-interactive MATLAB script called `~/my-job/runme.m`, you can run it via
 ```bash
 srun --environment=matlab-r2025b matlab -licmode onlinelicensing -batch "run('~/my-job/runme.m');"
 ```
 You should adjust the options above accordingly, to specify e.g. constraints, wall time, resources, accounts, etc.
 
-You can of course use these commands in Slurm job scripts.
+If you want to run `runme.m` from `~/my-job/`, you can add the following `srun` option:
+```bash
+--container-workdir=~/my-job/
+```
+
+You can use these commands in `#SBATCH` job scripts as well, although CSCS discourages the practice due to [several unexpected behaviors](https://docs.cscs.ch/software/container-engine/known-issue/#why-environment-as-sbatch-is-discouraged).
