@@ -1,1 +1,1 @@
-Welcome to the matlab-dockerfile wiki!
+To run this container on CSCS' systems, see [[this page|Running-MATLAB-on-CSCS'-systems]].
