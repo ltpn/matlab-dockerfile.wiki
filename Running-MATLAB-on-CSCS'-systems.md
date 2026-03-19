@@ -2,7 +2,7 @@ This repo contains a modified version of MATLAB's standard container that includ
 
 The main purpose of having this container built via CI is to simplify running MATLAB workflows at CSCS, as they don't natively provide a MATLAB installation. Therefore, the easiest way to get started is via containers.
 
-**Note:** only the two most recent versions of MATLAB are supported here. Older versions' containers may still be available, but will receive no updates.
+**Note:** only the two most recent versions of MATLAB are supported here. Older versions' containers may still be available, but will receive no updates. In addition, only `amd64` systems (such as `Eiger`) are supported; MATLAB is in fact [not available](https://www.mathworks.com/support/requirements/matlab-linux.html) for Linux `arm64` platforms (such as `Daint`).
 
 # Standard configuration
 
