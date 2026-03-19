@@ -125,10 +125,18 @@ workdir = "${HOME}"
 EOF
 ```
 
-Finally, you can get an interactive shell in the environment above via
+Finally, you can get an interactive shell in the environment above via (note the repeated `matlab`)
 ```bash
 srun --partition=debug --environment=matlab-r2025b-licensed --container-remap-root --pty sudo -i -u matlab matlab -licmode onlinelicensing
 ```
 without the need for another login.
 
-**Caveat:** `${USER}` is now `matlab` and `${HOME}` and `~` point to `/home/matlab`, as well as the starting directory. You can still access your CSCS home at `/users/<your-cscs-username>`, though.
+**Caveat:** `${USER}` is now `matlab` and `${HOME}` and `~` point to `/home/matlab`, as well as the starting directory. You can still access your CSCS home at `/users/<your-cscs-username>`, though. If you rely on these variables in your batch jobs, you can use
+```bash
+matlab -licmode onlinelicensing -sd ${HOME} -batch "setenv(\"CSCS_USER\",\"${USER}\"); setenv(\"CSCS_HOME\",\"${HOME}\"); run('~/my-job/runme.m');"
+```
+or, for interactive shells,
+```bash
+matlab -licmode onlinelicensing -sd ${HOME} -r "setenv(\"CSCS_USER\",\"${USER}\"); setenv(\"CSCS_HOME\",\"${HOME}\");"
+```
+as these variables will instead be expanded at job submission time, and replace occurrences of `${USER}` and `${HOME}` with `${CSCS_USER}` and `${CSCS_HOME}` in your scripts. Directly redefining `${USER}` and `${HOME}` *after* MATLAB startup may work as well, though it's not supported and may lead to issues.
