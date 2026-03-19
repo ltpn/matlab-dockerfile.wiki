@@ -85,12 +85,17 @@ Unfortunately, the configuration above doesn't work if you run concurrent MATLAB
 
 The solution is to run the container as the internal `matlab` user, with its own home folder in `/home/matlab` instead of `/users/${USER}`, and store the login information there in a persistent way in order to avoid logging in every time. For this, we have to modify the pre-built image and store our login information.
 
+## 1. Podman configuration
+Same as [before](#1-podman-configuration).
+
+## 2. Import the MATLAB image and login
+
 First, get an interactive shell on a compute node:
 ```bash
 srun --partition=debug --pty bash
 ```
 
-Once in a shell, import the image and start a new `matlab-login` container:
+Once in a shell, import the image and start a new `matlab-login` container to activate MATLAB:
 ```bash
 IMAGE="$SCRATCH/.edf_imagestore/ghcr.io+ltpn+matlab+r2025b.x86_64.sqsh"
 enroot import -o ${IMAGE} docker://ghcr.io/ltpn/matlab:r2025b
@@ -99,24 +104,20 @@ cat > /tmp/enroot-no-entrypoint.sh <<'EOF'
 #ENROOT_REMAP_ROOT=y
 #ENROOT_ALLOW_SUPERUSER=y
 #ENROOT_ROOTFS_WRITABLE=y
-rc() { exec bash; }
+rc() { exec "$@"; }
 EOF
-enroot start --conf /tmp/enroot-no-entrypoint.sh matlab-login
-```
-
-You should now be in a root shell in the container. Activate MATLAB via:
-```bash
-su - matlab -c "matlab -licmode onlinelicensing -batch 'exit'"
-exit # from the container
+enroot start --conf /tmp/enroot-no-entrypoint.sh matlab-login sudo -i -u matlab matlab -licmode onlinelicensing -batch "exit"
 ```
 
 Now that you're back on the compute node, export the logged-in image:
 ```bash
 enroot export -o ${IMAGE%.x86_64.sqsh}+licensed.x86_64.sqsh matlab-login
-exit # from the compute node
+exit
 ```
 
-We then have to modify the standard EDF as follows:
+## 3. Create a MATLAB environment
+
+We then have to modify the [standard EDF](#2-create-a-matlab-environment) as follows:
 ```bash
 mkdir -p "$HOME/.edf" && cat > "$HOME/.edf/matlab-r2025b.toml" <<'EOF'
 image = "${SCRATCH}/.edf_imagestore/ghcr.io+ltpn+matlab+r2025b+licensed.x86_64.sqsh"
@@ -124,6 +125,8 @@ mounts = ["${SCRATCH}:${SCRATCH}", "${STORE}:${STORE}", "${HOME}:${HOME}"]
 workdir = "${HOME}"
 EOF
 ```
+
+## 4. Running your MATLAB jobs
 
 Finally, you can get an interactive shell in the environment above via (note the repeated `matlab`)
 ```bash
@@ -140,3 +143,5 @@ or, for interactive shells,
 matlab -licmode onlinelicensing -sd ${HOME} -r "setenv(\"CSCS_USER\",\"${USER}\"); setenv(\"CSCS_HOME\",\"${HOME}\");"
 ```
 as these variables will instead be expanded at job submission time, and replace occurrences of `${USER}` and `${HOME}` with `${CSCS_USER}` and `${CSCS_HOME}` in your scripts. Directly redefining `${USER}` and `${HOME}` *after* MATLAB startup may work as well, though it's not supported and may lead to issues.
+
+Apart for these differences, all the [previous](#4-running-your-matlab-jobs) considerations apply here.
