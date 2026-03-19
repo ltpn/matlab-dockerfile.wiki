@@ -116,10 +116,19 @@ enroot export -o ${IMAGE%.x86_64.sqsh}+licensed.x86_64.sqsh matlab-login
 exit # from the compute node
 ```
 
-Now, if you run
+We then have to modify the standard EDF as follows:
 ```bash
-srun --partition=debug --container-image=${SCRATCH}/.edf_imagestore/ghcr.io+ltpn+matlab+r2025b+licensed.x86_64.sqsh --container-mounts=${SCRATCH}:${SCRATCH},${STORE}:${STORE},${HOME}:${HOME} --container-remap-root --pty bash -c "su - matlab -c \"matlab -licmode onlinelicensing\""
+mkdir -p "$HOME/.edf" && cat > "$HOME/.edf/matlab-r2025b.toml" <<'EOF'
+image = "${SCRATCH}/.edf_imagestore/ghcr.io+ltpn+matlab+r2025b+licensed.x86_64.sqsh"
+mounts = ["${SCRATCH}:${SCRATCH}", "${STORE}:${STORE}", "${HOME}:${HOME}"]
+workdir = "${HOME}"
+EOF
 ```
-you should have a MATLAB interactive shell on a compute node without the need for another login.
 
-**Caveat:** `${HOME}` and `~`, now, point to `/home/matlab`.
+Finally, you can get an interactive shell in the environment above via
+```bash
+srun --partition=debug --environment=matlab-r2025b --container-remap-root --pty bash -c "su - matlab -c \"matlab -licmode onlinelicensing\""
+```
+without the need for another login.
+
+**Caveat:** `${USER}` is now `matlab` and `${HOME}` and `~` point to `/home/matlab`, as well as the starting directory. You can still access your CSCS home at `/users/<your-cscs-username>`, though.
