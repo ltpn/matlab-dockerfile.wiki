@@ -102,7 +102,7 @@ cat > /tmp/enroot-no-entrypoint.sh <<'EOF'
 rc() { exec bash; }
 EOF
 enroot start --conf /tmp/enroot-no-entrypoint.sh matlab-login
-```bash
+```
 
 You should now be in a root shell in the container. Activate MATLAB via:
 ```bash
@@ -127,7 +127,7 @@ EOF
 
 Finally, you can get an interactive shell in the environment above via
 ```bash
-srun --partition=debug --environment=matlab-r2025b --container-remap-root --pty bash -c "su - matlab -c \"matlab -licmode onlinelicensing\""
+srun --partition=debug --environment=matlab-r2025b-licensed --container-remap-root --pty sudo -i -u matlab matlab -licmode onlinelicensing
 ```
 without the need for another login.
 
