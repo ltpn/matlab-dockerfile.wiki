@@ -4,6 +4,8 @@ The main purpose of having this container built via CI is to simplify running MA
 
 **Note:** only the two most recent versions of MATLAB are supported here. Older versions' containers may still be available, but will receive no updates.
 
+# Standard configuration
+
 ## 1. Podman configuration
 Alps supercomputers at CSCS use [Podman](https://podman.io), as well as NVIDIA [Enroot](https://github.com/NVIDIA/enroot)+[Pyxis](https://github.com/NVIDIA/pyxis) for Slurm integration. While not strictly necessary for this use case, let's first configure Podman by [creating a storage configuration file](https://docs.cscs.ch/build-install/containers/):
 ``` bash
@@ -32,7 +34,7 @@ Again, you only need to **do this once** or whenever you want to update the envi
 ## 3. Login into MATLAB
 Run
 ```bash
-srun --partition=debug -n1 --interactive --environment=matlab-r2025b --pty matlab -licmode onlinelicensing -batch "exit"
+srun --partition=debug --environment=matlab-r2025b --pty matlab -licmode onlinelicensing -batch "exit"
 ```
 It will likely take quite some time before you're presented with instructions on how to login to MATLAB to retrieve your license.
 
@@ -76,3 +78,48 @@ If you want to run `runme.m` from `~/my-job/`, you can add the following `srun` 
 ```
 
 You can use these commands in `#SBATCH` job scripts as well, although CSCS discourages the practice due to [several unexpected behaviors](https://docs.cscs.ch/software/container-engine/known-issue/#why-environment-as-sbatch-is-discouraged).
+
+# Multi-job configuration
+
+Unfortunately, the configuration above doesn't work if you run concurrent MATLAB jobs on different nodes. According to MathWorks support, in fact, the MathWorks Service Host in `${HOME}/.MathWorks/ServiceHost` is host-specific; so if we mount the same `${HOME}` on all the nodes, this creates conflicts.
+
+The solution is to run the container as the internal `matlab` user, with its own home folder in `/home/matlab` instead of `/users/${USER}`, and store the login information there in a persistent way in order to avoid logging in every time. For this, we have to modify the pre-built image and store our login information.
+
+First, get an interactive shell on a compute node:
+```bash
+srun --partition=debug --pty bash
+```
+
+Once in a shell, import the image and start a new `matlab-login` container:
+```bash
+IMAGE="$SCRATCH/.edf_imagestore/ghcr.io+ltpn+matlab+r2025b.x86_64.sqsh"
+enroot import -o ${IMAGE} docker://ghcr.io/ltpn/matlab:r2025b
+enroot create -n matlab-login ${IMAGE}
+cat > /tmp/enroot-no-entrypoint.sh <<'EOF'
+#ENROOT_REMAP_ROOT=y
+#ENROOT_ALLOW_SUPERUSER=y
+#ENROOT_ROOTFS_WRITABLE=y
+rc() { exec bash; }
+EOF
+enroot start --conf /tmp/enroot-no-entrypoint.sh matlab-login
+```bash
+
+You should now be in a root shell in the container. Activate MATLAB via:
+```bash
+su - matlab -c "matlab -licmode onlinelicensing -batch 'exit'"
+exit # from the container
+```
+
+Now that you're back on the compute node, export the logged-in image:
+```bash
+enroot export -o ${IMAGE%.x86_64.sqsh}+licensed.x86_64.sqsh matlab-login
+exit # from the compute node
+```
+
+Now, if you run
+```bash
+srun --partition=debug --container-image=${SCRATCH}/.edf_imagestore/ghcr.io+ltpn+matlab+r2025b+licensed.x86_64.sqsh --container-mounts=${SCRATCH}:${SCRATCH},${STORE}:${STORE},${HOME}:${HOME} --container-remap-root --pty bash -c "su - matlab -c \"matlab -licmode onlinelicensing\""
+```
+you should have a MATLAB interactive shell on a compute node without the need for another login.
+
+**Caveat:** `${HOME}` and `~`, now, point to `/home/matlab`.
