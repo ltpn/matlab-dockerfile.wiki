@@ -21,8 +21,8 @@ You only need to **do this once**.
 ## 2. Create a MATLAB environment
 Next, we have to [create an Environment Definition File (EDF)](https://docs.cscs.ch/software/container-engine/) for the MATLAB container we want to run. While not strictly necessary, as these options can be passed to Slurm via the command line, this significantly simplifies job runs and environment managing. For example, with our own MATLAB image:
 ``` bash
-mkdir -p "$HOME/.edf" && cat > "$HOME/.edf/matlab-r2025b.toml" <<'EOF'
-image = "ghcr.io/ltpn/matlab:r2025b"
+mkdir -p "$HOME/.edf" && cat > "$HOME/.edf/matlab-r2026a.toml" <<'EOF'
+image = "ghcr.io/ltpn/matlab:r2026a"
 mounts = ["${SCRATCH}:${SCRATCH}", "${STORE}:${STORE}", "${HOME}:${HOME}"]
 workdir = "${HOME}"
 EOF
@@ -34,7 +34,7 @@ Again, you only need to **do this once** or whenever you want to update the envi
 ## 3. Login into MATLAB
 Run
 ```bash
-srun --partition=debug --environment=matlab-r2025b --pty matlab -licmode onlinelicensing -batch "exit"
+srun --partition=debug --environment=matlab-r2026a --pty matlab -licmode onlinelicensing -batch "exit"
 ```
 It will likely take quite some time before you're presented with instructions on how to login to MATLAB to retrieve your license.
 
@@ -68,7 +68,7 @@ This step assumes you've completed steps 1 to 3 once. If you did so, you can jus
 
 Assuming an environment configured as in the previous steps, and a non-interactive MATLAB script called `~/my-job/runme.m`, you can run it via
 ```bash
-srun --environment=matlab-r2025b matlab -licmode onlinelicensing -batch "run('~/my-job/runme.m');"
+srun --environment=matlab-r2026a matlab -licmode onlinelicensing -batch "run('~/my-job/runme.m');"
 ```
 You should adjust the options above accordingly, to specify e.g. constraints, wall time, resources, accounts, etc.
 
@@ -97,8 +97,8 @@ srun --partition=debug --pty bash
 
 Once in a shell, import the image and start a new `matlab-login` container to activate MATLAB:
 ```bash
-IMAGE="$SCRATCH/.edf_imagestore/ghcr.io+ltpn+matlab+r2025b.x86_64.sqsh"
-enroot import -o ${IMAGE} docker://ghcr.io/ltpn/matlab:r2025b
+IMAGE="$SCRATCH/.edf_imagestore/ghcr.io+ltpn+matlab+r2026a.x86_64.sqsh"
+enroot import -o ${IMAGE} docker://ghcr.io/ltpn/matlab:r2026a
 enroot create -n matlab-login ${IMAGE}
 cat > /tmp/enroot-no-entrypoint.sh <<'EOF'
 #ENROOT_REMAP_ROOT=y
@@ -119,8 +119,8 @@ exit
 
 We then have to modify the [standard EDF](#2-create-a-matlab-environment) as follows:
 ```bash
-mkdir -p "$HOME/.edf" && cat > "$HOME/.edf/matlab-r2025b.toml" <<'EOF'
-image = "${SCRATCH}/.edf_imagestore/ghcr.io+ltpn+matlab+r2025b+licensed.x86_64.sqsh"
+mkdir -p "$HOME/.edf" && cat > "$HOME/.edf/matlab-r2026a.toml" <<'EOF'
+image = "${SCRATCH}/.edf_imagestore/ghcr.io+ltpn+matlab+r2026a+licensed.x86_64.sqsh"
 mounts = ["${SCRATCH}:${SCRATCH}", "${STORE}:${STORE}", "${HOME}:${HOME}"]
 workdir = "${HOME}"
 EOF
@@ -130,7 +130,7 @@ EOF
 
 Finally, you can get an interactive shell in the environment above via (note the repeated `matlab`)
 ```bash
-srun --partition=debug --environment=matlab-r2025b-licensed --container-remap-root --pty sudo -i -u matlab matlab -licmode onlinelicensing
+srun --partition=debug --environment=matlab-r2026a-licensed --container-remap-root --pty sudo -i -u matlab matlab -licmode onlinelicensing
 ```
 without the need for another login.
 
