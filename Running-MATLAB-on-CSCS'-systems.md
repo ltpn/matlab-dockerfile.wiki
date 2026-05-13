@@ -119,7 +119,7 @@ exit
 
 We then have to modify the [standard EDF](#2-create-a-matlab-environment) as follows:
 ```bash
-mkdir -p "$HOME/.edf" && cat > "$HOME/.edf/matlab-r2026a.toml" <<'EOF'
+mkdir -p "$HOME/.edf" && cat > "$HOME/.edf/matlab-r2026a-licensed.toml" <<'EOF'
 image = "${SCRATCH}/.edf_imagestore/ghcr.io+ltpn+matlab+r2026a+licensed.x86_64.sqsh"
 mounts = ["${SCRATCH}:${SCRATCH}", "${STORE}:${STORE}", "${HOME}:${HOME}"]
 workdir = "${HOME}"
